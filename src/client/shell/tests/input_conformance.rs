@@ -377,7 +377,9 @@ impl HerdrPath {
     }
 
     fn reset_client(&mut self) {
+        let bs_mode = self.state.config.bs_mode;
         self.state = Self::fresh_state(self.host, self.host_reports_all);
+        self.state.config.bs_mode = bs_mode;
         self.framer = Self::fresh_framer(self.host);
     }
 
@@ -519,6 +521,9 @@ fn run_keyboard_conformance() -> Report {
             }
 
             let mut herdr = HerdrPath::new(host, pane_mode);
+            // The direct Ghostty oracle uses DEL for Backspace and BS for Ctrl+H.
+            // Match that host policy here. The default is checked separately below.
+            herdr.state.config.bs_mode = crate::config::BsMode::CtrlH;
             for (def, mods, host_bytes, expected) in &cases {
                 let group = if mods & ghostty::MOD_SUPER != 0 {
                     "super"
@@ -1264,6 +1269,35 @@ async fn ime_committed_text_reaches_every_pane_mode_exactly_once() {
                     show(&after)
                 );
             }
+        }
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn legacy_bs_and_del_reach_the_pane_as_backspace() {
+    for (mode, alt_bs, ctrl_h) in [
+        (b"".as_slice(), b"\x1b\x7f".as_slice(), b"\x08".as_slice()),
+        (b"\x1b[>1u", b"\x1b[127;3u", b"\x1b[104;5u"),
+        (b"\x1b[>4;2m", b"\x1b[27;3;127~", b"\x1b[27;5;104~"),
+    ] {
+        let mut herdr = HerdrPath::new(HostProfile::Legacy, mode);
+        // The host sends BS even though its tty advertises DEL.
+        herdr.state.set_host_erase_byte(Some(0x7f));
+        for (raw, expected) in [
+            (b"\x08".as_slice(), b"\x7f".as_slice()),
+            (b"\x7f", b"\x7f"),
+            (b"\x1b\x08", alt_bs),
+            (b"\x1b\x7f", alt_bs),
+            (b"\x1b[104;5u", ctrl_h),
+            (b"\x1b[27;5;104~", ctrl_h),
+            (b"\x1b[3~", b"\x1b[3~"),
+        ] {
+            assert_eq!(
+                herdr.feed(raw).as_deref(),
+                Some(expected),
+                "{mode:?} {raw:?}"
+            );
         }
     }
 }

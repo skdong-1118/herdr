@@ -521,7 +521,65 @@ fn text_press_release_survives_shift_released_first_and_never_becomes_a_repeat()
 }
 
 #[test]
-fn raw_backspace_follows_the_host_tty_erase_character() {
+fn legacy_bs_policy_only_affects_raw_bs_and_alt_bs() {
+    use crate::config::BsMode;
+    use crate::protocol::ClientKeyCode::{Backspace, Char, Delete, Up};
+
+    let ctrl = KeyModifiers::CONTROL;
+    let alt = KeyModifiers::ALT;
+    let plain = KeyModifiers::empty();
+    for erase in [Some(0x7f), Some(0x08), None] {
+        let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
+        state.set_host_erase_byte(erase);
+        state.set_snapshot(Box::new(snapshot()));
+        state.set_pane_surface(surface());
+
+        for mode in [BsMode::Backspace, BsMode::CtrlH] {
+            if mode == BsMode::CtrlH {
+                let mut config = Config::default();
+                config.input.bs = mode;
+                state.config.apply_live_config(&config, &[], &[]);
+            }
+            let (bs, mods) = match mode {
+                BsMode::CtrlH => (Char('h'), ctrl),
+                _ => (Backspace, plain),
+            };
+            for (raw, expected, expected_mods) in [
+                (b"\x08".as_slice(), bs.clone(), mods),
+                (b"\x1b\x08", bs, mods | alt),
+                (b"\x7f", Backspace, plain),
+                (b"\x1b\x7f", Backspace, alt),
+                (b"\x1b[104;5u", Char('h'), ctrl),
+                (b"\x1b[27;5;104~", Char('h'), ctrl),
+                (b"\x1b[104;7u", Char('h'), ctrl | alt),
+                (b"\x1b[127;5u", Backspace, ctrl),
+                (b"\x1b[3~", Delete, plain),
+                (b"\x1b[1;3A", Up, alt),
+            ] {
+                let outcome = state.handle_input_bytes(raw);
+                let [ClientMessage::ClientShellPaneInput { events, .. }] =
+                    outcome.requests.as_slice()
+                else {
+                    panic!("expected pane input for {raw:?}");
+                };
+                let [ClientPaneInputEvent::Key {
+                    code, modifiers, ..
+                }] = events.as_slice()
+                else {
+                    panic!("expected a single key for {raw:?}");
+                };
+                assert_eq!(
+                    (code, *modifiers),
+                    (&expected, expected_mods.bits()),
+                    "{mode:?}, erase {erase:?}, input {raw:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn auto_backspace_follows_the_host_tty_erase_character() {
     use crate::protocol::{ClientKeyCode, ClientKeyKind};
 
     // #3244: MobaXterm sends 0x08 for Backspace and its tty says erase is ^H.
@@ -539,6 +597,7 @@ fn raw_backspace_follows_the_host_tty_erase_character() {
         (None, ClientKeyCode::Char('h'), ClientKeyCode::Char('h')),
     ] {
         let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
+        state.config.bs_mode = crate::config::BsMode::Auto;
         state.set_host_erase_byte(erase);
         state.set_snapshot(Box::new(snapshot()));
         state.set_pane_surface(surface());

@@ -93,6 +93,17 @@ new_cwd = "follow"
 
 `new_cwd = "follow"` keeps the default behavior and inherits the source pane or workspace. When there is no source workspace, Herdr starts in `$HOME`. Use `"home"` to always start in `$HOME`, `"current"` to use Herdr's process directory, or a fixed path such as `"~/Projects"`. Explicit `--cwd` values from the CLI or socket API still take precedence.
 
+## Backspace on legacy terminals
+
+```toml
+[input]
+bs = "backspace"
+```
+
+By default, Herdr treats raw BS (`^H`, `0x08`) and DEL (`^?`, `0x7f`) as Backspace, including with an Alt prefix. This also works when a pane enables the Kitty keyboard protocol or modifyOtherKeys. A plain shell normally receives DEL.
+
+Choose `"ctrl-h"` to keep raw BS available for bindings such as Emacs help. Choose `"auto"` to use the previous behavior based on the host tty's erase character. Explicit Ctrl+H key reports remain Ctrl+H in every mode. On older Herdr builds, configure your terminal to send `^?` for Backspace.
+
 ## Worktrees
 
 Set the root directory Herdr uses for Git worktree checkouts created from the sidebar:

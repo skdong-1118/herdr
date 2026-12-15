@@ -7,6 +7,7 @@ use super::{model::LoadedConfig, Config, CONFIG_PATH_ENV_VAR};
 const KNOWN_TOP_LEVEL_CONFIG_KEYS: &[&str] = &[
     "advanced",
     "experimental",
+    "input",
     "keys",
     "onboarding",
     "remote",
@@ -302,6 +303,14 @@ fn load_live_config_from_str(content: &str) -> Result<LoadedConfig, Vec<String>>
         &mut diagnostics,
         &mut invalid_sections,
         |section| config.keys = section,
+    );
+    load_live_section(
+        table,
+        "input",
+        "input config",
+        &mut diagnostics,
+        &mut invalid_sections,
+        |section| config.input = section,
     );
     load_live_section(
         table,
@@ -883,6 +892,25 @@ mod tests {
 
         std::env::remove_var(CONFIG_PATH_ENV_VAR);
         let _ = std::fs::remove_dir_all(path);
+    }
+
+    #[test]
+    fn load_live_config_parses_bs_policy_and_rejects_unknown_values() {
+        use crate::config::BsMode;
+
+        assert_eq!(Config::default().input.bs, BsMode::Backspace);
+        for (value, mode) in [
+            ("backspace", BsMode::Backspace),
+            ("ctrl-h", BsMode::CtrlH),
+            ("auto", BsMode::Auto),
+        ] {
+            let loaded = load_live_config_from_str(&format!("[input]\nbs = '{value}'")).unwrap();
+            assert_eq!(loaded.config.input.bs, mode);
+            assert!(loaded.diagnostics.is_empty());
+        }
+        let loaded = load_live_config_from_str("[input]\nbs = 'invalid'").unwrap();
+        assert_eq!(loaded.invalid_sections, ["input"]);
+        assert!(!loaded.diagnostics.is_empty());
     }
 
     #[test]

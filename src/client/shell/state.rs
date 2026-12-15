@@ -41,6 +41,7 @@ pub(crate) struct ClientShellConfig {
     pub(super) prompt_new_tab_name: bool,
     pub(super) prompt_new_workspace_name: bool,
     pub(super) confirm_close: bool,
+    pub(super) bs_mode: crate::config::BsMode,
     pub(super) mouse_capture: bool,
     pub(super) mouse_scroll_lines: usize,
     pub(super) right_click_passthrough_modifiers: Option<crossterm::event::KeyModifiers>,
@@ -912,8 +913,7 @@ pub(crate) struct ClientShellState {
     /// The host terminal reports key releases (Kitty event types), so text
     /// presses can be tracked until their release arrives.
     pub(super) host_reports_key_releases: bool,
-    /// The host tty's erase character is `^H`: a raw 0x08 is Backspace, not
-    /// Ctrl+H (MobaXterm, PuTTY-style terminals; tmux reads VERASE the same way).
+    /// The host tty's VERASE is ^H. Used only when input.bs is "auto".
     pub(super) host_erase_is_ctrl_h: bool,
     /// The focused pane asks for every key as an escape code, so Herdr pushed
     /// report-all to the host; plain text input then reaches it as text.

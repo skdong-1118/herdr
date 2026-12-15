@@ -93,6 +93,17 @@ new_cwd = "follow"
 
 `new_cwd = "follow"` 保持默认行为，并继承来源窗格或工作区。没有来源工作区时，Herdr 从 `$HOME` 启动。使用 `"home"` 可始终从 `$HOME` 启动，使用 `"current"` 可采用 Herdr 的进程目录，也可以指定 `"~/Projects"` 这样的固定路径。CLI 或 socket API 显式提供的 `--cwd` 值仍然优先。
 
+## 退格键兼容设置
+
+```toml
+[input]
+bs = "backspace"
+```
+
+默认情况下，Herdr 将原始 BS（`^H`，`0x08`）和 DEL（`^?`，`0x7f`）都识别为退格键，也支持 Alt 前缀。窗格启用 Kitty 键盘协议或 modifyOtherKeys 时同样生效。普通 shell 通常收到 DEL。
+
+需要用 `^H` 触发 Emacs 帮助等快捷键时，选择 `"ctrl-h"`。选择 `"auto"` 可沿用旧版逻辑，根据宿主 tty 的擦除字符判断。明确编码的 Ctrl+H 在三种模式下都保留原义。旧版 Herdr 用户可将终端的退格键设为发送 `^?`。
+
 ## Worktree
 
 设置 Herdr 从侧边栏创建 Git worktree 检出时使用的根目录：

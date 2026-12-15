@@ -93,6 +93,17 @@ new_cwd = "follow"
 
 `new_cwd = "follow"` はデフォルトの挙動を保ち、元のペインまたはワークスペースを継承します。元のワークスペースがない場合、Herdr は `$HOME` で起動します。常に `$HOME` で起動するには `"home"` を、Herdr のプロセスディレクトリを使うには `"current"` を、または `"~/Projects"` のような固定パスを使ってください。CLI またはソケット API から明示的に指定された `--cwd` の値は引き続き優先されます。
 
+## 従来の端末の Backspace キー
+
+```toml
+[input]
+bs = "backspace"
+```
+
+既定では、Herdr は生の BS（`^H`、`0x08`）と DEL（`^?`、`0x7f`）をどちらも Backspace として扱います。Alt を押した場合や、ペインで Kitty キーボードプロトコルや modifyOtherKeys が有効な場合も同様です。通常のシェルには基本的に DEL が届きます。
+
+Emacs のヘルプなどで `^H` を使う場合は `"ctrl-h"` を指定します。`"auto"` はホスト tty の消去文字に従う従来の動作です。明示的にエンコードされた Ctrl+H はどのモードでも維持されます。旧版の Herdr では、端末の Backspace が `^?` を送るように設定できます。
+
 ## Worktree
 
 サイドバーから作成される Git worktree チェックアウトに Herdr が使うルートディレクトリを設定します:

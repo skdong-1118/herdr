@@ -249,6 +249,22 @@ pub enum ShellModeConfig {
     NonLogin,
 }
 
+/// How to interpret ambiguous BS bytes from the host, before matching bindings.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BsMode {
+    #[default]
+    Backspace,
+    CtrlH,
+    Auto,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct InputConfig {
+    pub bs: BsMode,
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct TerminalConfig {
@@ -313,6 +329,7 @@ pub fn validated_sidebar_bounds(min: u16, max: u16) -> Option<(u16, u16)> {
 pub struct Config {
     pub onboarding: Option<bool>,
     pub theme: ThemeConfig,
+    pub input: InputConfig,
     pub terminal: TerminalConfig,
     pub session: SessionConfig,
     pub server: ServerConfig,
