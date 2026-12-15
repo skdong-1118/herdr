@@ -16,6 +16,7 @@ pub(crate) const CODEX_HOME_ENV_VAR: &str = "CODEX_HOME";
 pub(crate) const KIMI_CODE_HOME_ENV_VAR: &str = "KIMI_CODE_HOME";
 pub(crate) const COPILOT_HOME_ENV_VAR: &str = "COPILOT_HOME";
 pub(crate) const QODERCLI_CONFIG_DIR_ENV_VAR: &str = "QODER_CONFIG_DIR";
+pub(crate) const QODERCN_CONFIG_DIR_ENV_VAR: &str = "QODERCN_CONFIG_DIR";
 pub(crate) const QWEN_HOME_ENV_VAR: &str = "QWEN_HOME";
 pub(crate) const CURSOR_CONFIG_DIR_ENV_VAR: &str = "CURSOR_CONFIG_DIR";
 pub(crate) const ANTIGRAVITY_CLI_CONFIG_DIR_ENV_VAR: &str = "ANTIGRAVITY_CLI_CONFIG_DIR";
@@ -182,7 +183,50 @@ pub(crate) fn hermes_plugin_dir() -> io::Result<PathBuf> {
 }
 
 pub(crate) fn qodercli_dir() -> io::Result<PathBuf> {
-    config_dir_from_env_or_home(QODERCLI_CONFIG_DIR_ENV_VAR, &[".qoder"])
+    if let Some(path) =
+        std::env::var_os(QODERCLI_CONFIG_DIR_ENV_VAR).filter(|value| !value.is_empty())
+    {
+        return expand_tilde_path(PathBuf::from(path));
+    }
+    if let Some(path) =
+        std::env::var_os(QODERCN_CONFIG_DIR_ENV_VAR).filter(|value| !value.is_empty())
+    {
+        return expand_tilde_path(PathBuf::from(path));
+    }
+
+    let home = home_dir()?;
+    let global_dir = home.join(".qoder");
+    let cn_dir = home.join(".qoder-cn");
+    let cn_compact_dir = home.join(".qodercn");
+
+    let prefer_cn = !super::registry::command_available("qodercli")
+        && (super::registry::command_available("qoderclicn")
+            || super::registry::command_available("qodercn")
+            || super::registry::command_available("qoder-cn"));
+
+    if prefer_cn {
+        if cn_dir.is_dir() {
+            return Ok(cn_dir);
+        }
+        if cn_compact_dir.is_dir() {
+            return Ok(cn_compact_dir);
+        }
+        if global_dir.is_dir() {
+            return Ok(global_dir);
+        }
+        return Ok(cn_dir);
+    }
+
+    if global_dir.is_dir() {
+        return Ok(global_dir);
+    }
+    if cn_dir.is_dir() {
+        return Ok(cn_dir);
+    }
+    if cn_compact_dir.is_dir() {
+        return Ok(cn_compact_dir);
+    }
+    Ok(global_dir)
 }
 
 pub(crate) fn qwen_dir() -> io::Result<PathBuf> {

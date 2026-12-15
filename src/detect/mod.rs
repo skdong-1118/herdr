@@ -72,10 +72,11 @@ pub enum Agent {
     Letta,
     Maki,
     Muse,
+    Trae,
 }
 
 impl Agent {
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 25] = [
         Self::Pi,
         Self::Claude,
         Self::Codex,
@@ -100,9 +101,10 @@ impl Agent {
         Self::Letta,
         Self::Maki,
         Self::Muse,
+        Self::Trae,
     ];
 
-    pub const SCREEN_MANIFEST_AGENTS: [Self; 22] = [
+    pub const SCREEN_MANIFEST_AGENTS: [Self; 23] = [
         Self::Pi,
         Self::Claude,
         Self::Codex,
@@ -125,6 +127,7 @@ impl Agent {
         Self::Letta,
         Self::Maki,
         Self::Muse,
+        Self::Trae,
     ];
 }
 
@@ -154,6 +157,7 @@ pub fn agent_label(agent: Agent) -> &'static str {
         Agent::Letta => "letta",
         Agent::Maki => "maki",
         Agent::Muse => "muse",
+        Agent::Trae => "trae",
     }
 }
 
@@ -184,11 +188,34 @@ pub fn interactive_agent_executable(agent: Agent) -> &'static str {
         Agent::Grok => "grok",
         Agent::Hermes => "hermes",
         Agent::Kilo => "kilo",
-        Agent::Qodercli => "qodercli",
+        Agent::Qodercli => {
+            for candidate in ["qodercli", "qoderclicn", "qodercn", "qoder-cn", "qodercli-cn"] {
+                if crate::integration::command_available(candidate) {
+                    return candidate;
+                }
+            }
+            "qodercli"
+        }
         Agent::Qwen => "qwen",
         Agent::Letta => "letta",
         Agent::Maki => "maki",
         Agent::Muse => "muse",
+        Agent::Trae => {
+            for candidate in [
+                "traecli",
+                "traex",
+                "trae-cli",
+                "traeclicn",
+                "traecn",
+                "trae-agent",
+                "coco",
+            ] {
+                if crate::integration::command_available(candidate) {
+                    return candidate;
+                }
+            }
+            "traecli"
+        }
     }
 }
 
@@ -224,12 +251,18 @@ fn lookup_agent(name: &str) -> Option<Agent> {
         "grok" | "grok-build" => Some(Agent::Grok),
         "hermes" | "hermes-agent" => Some(Agent::Hermes),
         "kilo" | "kilo-code" | "kilo code" => Some(Agent::Kilo),
-        "qodercli" | "qoderclicn" | "qoder" | "qodercn" => Some(Agent::Qodercli),
+        "qodercli" | "qoderclicn" | "qodercli-cn" | "qoder" | "qodercn" | "qoder-cn" => {
+            Some(Agent::Qodercli)
+        }
         "qwen" | "qwen-code" | "qwen code" => Some(Agent::Qwen),
         "letta" | "letta-code" | "letta code" => Some(Agent::Letta),
         "maki" => Some(Agent::Maki),
         "muse" | "muse-code" | "muse-cli" => Some(Agent::Muse),
+        "trae" | "traex" | "traecli" | "trae-cli" | "trae-agent" | "traeclicn" | "traecn"
+        | "trae-cn" | "coco" => Some(Agent::Trae),
         _ if is_muse_versioned_binary(name) => Some(Agent::Muse),
+        _ if is_qoder_versioned_binary(name) => Some(Agent::Qodercli),
+        _ if is_trae_versioned_binary(name) => Some(Agent::Trae),
         _ => None,
     }
 }
@@ -245,6 +278,45 @@ fn is_muse_versioned_binary(name: &str) -> bool {
     path_basename(name)
         .strip_prefix("muse-bin-")
         .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
+}
+
+/// Qoder CLI / Qoder CLI CN installers place versioned binaries such as
+/// `~/.qoder-cn/bin/qoderclicn/qoderclicn-1.1.109` (which Linux `/proc/<pid>/stat`
+/// truncates to 15 bytes like `qoderclicn-1.1.`). Require a leading digit after
+/// the hyphen so unrelated commands stay unmatched.
+fn is_qoder_versioned_binary(name: &str) -> bool {
+    let base = path_basename(name);
+    [
+        "qoderclicn-",
+        "qodercli-cn-",
+        "qodercli-",
+        "qodercn-",
+        "qoder-cn-",
+    ]
+    .iter()
+    .any(|prefix| {
+        base.strip_prefix(prefix)
+            .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
+    })
+}
+
+/// Match versioned TRAE CLI binaries (e.g. `traex-0.221.0`, `traecli-1.0.0`)
+/// while ignoring non-agent helper binaries such as `traex-code-mode-host`.
+fn is_trae_versioned_binary(name: &str) -> bool {
+    let base = path_basename(name);
+    [
+        "traex-",
+        "traecli-",
+        "trae-cli-",
+        "traeclicn-",
+        "traecn-",
+        "trae-cn-",
+    ]
+    .iter()
+    .any(|prefix| {
+        base.strip_prefix(prefix)
+            .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
+    })
 }
 
 /// Identify which agent is running from the process name.
@@ -409,7 +481,7 @@ fn normalized_process_name(process: &crate::platform::ForegroundProcess) -> Stri
             {
                 if matches!(
                     identify_agent(&wrapped_agent),
-                    Some(Agent::Qwen | Agent::Cline | Agent::Letta)
+                    Some(Agent::Qwen | Agent::Cline | Agent::Letta | Agent::Qodercli)
                 ) {
                     return wrapped_agent;
                 }
@@ -754,6 +826,33 @@ fn agent_name_from_known_package_path(path: &str) -> Option<String> {
         "main.mjs",
     ]) {
         return Some(agent_label(Agent::Kimi).to_string());
+    }
+    if ends_with(&[
+        "node_modules",
+        "@qodercn-ai",
+        "qoderclicn",
+        "bundle",
+        "qoderclicn.js",
+    ]) || ends_with(&[
+        "node_modules",
+        "@qodercn-ai",
+        "qoderclicn",
+        "bundle",
+        "qodercn-npm-dispatcher.cjs",
+    ]) || ends_with(&[
+        "node_modules",
+        "@qoder-ai",
+        "qodercli",
+        "bundle",
+        "qodercli.js",
+    ]) || ends_with(&[
+        "node_modules",
+        "@qoder-ai",
+        "qodercli",
+        "bundle",
+        "qoder-npm-dispatcher.cjs",
+    ]) {
+        return Some(agent_label(Agent::Qodercli).to_string());
     }
 
     let components: Vec<String> = raw_components
@@ -1117,6 +1216,7 @@ mod tests {
             (Agent::Letta, "letta"),
             (Agent::Maki, "maki"),
             (Agent::Muse, "muse"),
+            (Agent::Trae, "traecli"),
         ];
         assert_eq!(expected.len(), Agent::ALL.len());
         for (agent, executable) in expected {

@@ -105,14 +105,15 @@ pub(crate) fn integration_target_available(target: crate::api::schema::Integrati
         || integration_target_install_layout_available(target)
 }
 
-#[cfg(windows)]
 pub(crate) fn qodercli_command_names() -> &'static [&'static str] {
-    &["qodercli", "qoder", "qoderclicn", "qodercn"]
-}
-
-#[cfg(not(windows))]
-pub(crate) fn qodercli_command_names() -> &'static [&'static str] {
-    &["qodercli"]
+    &[
+        "qodercli",
+        "qoder",
+        "qoderclicn",
+        "qodercn",
+        "qoder-cn",
+        "qodercli-cn",
+    ]
 }
 
 pub(crate) fn integration_target_install_layout_available(

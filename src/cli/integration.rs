@@ -170,7 +170,9 @@ fn parse_integration_target(
         "opencode" => IntegrationCommandTarget::Builtin(IntegrationTarget::Opencode),
         "kilo" => IntegrationCommandTarget::Builtin(IntegrationTarget::Kilo),
         "hermes" => IntegrationCommandTarget::Builtin(IntegrationTarget::Hermes),
-        "qodercli" => IntegrationCommandTarget::Builtin(IntegrationTarget::Qodercli),
+        "qodercli" | "qoderclicn" | "qodercn" | "qoder-cn" | "qodercli-cn" => {
+            IntegrationCommandTarget::Builtin(IntegrationTarget::Qodercli)
+        }
         "qwen" => IntegrationCommandTarget::Builtin(IntegrationTarget::Qwen),
         "letta" => IntegrationCommandTarget::Letta,
         "cursor" => IntegrationCommandTarget::Builtin(IntegrationTarget::Cursor),

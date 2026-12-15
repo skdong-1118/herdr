@@ -255,7 +255,7 @@ pub fn plan(source: &str, agent: &str, session_ref: &AgentSessionRef) -> Option<
         }
         ("herdr:qodercli", "qodercli", AgentSessionRefKind::Id) => {
             vec![
-                "qodercli".into(),
+                crate::detect::interactive_agent_executable(crate::detect::Agent::Qodercli).into(),
                 "--resume".into(),
                 session_ref.value.clone(),
             ]

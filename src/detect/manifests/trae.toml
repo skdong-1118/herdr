@@ -1,0 +1,61 @@
+id = "trae"
+version = "2026.12.14.1"
+min_engine_version = 3
+updated_at = "2026-12-14T00:00:00Z"
+aliases = ["traex", "traecli", "trae-cli", "trae-agent", "traeclicn", "traecn", "trae-cn", "coco"]
+
+[[rules]]
+id = "osc_title_blocked"
+state = "blocked"
+priority = 1100
+region = "osc_title"
+visible_blocker = true
+any = [
+  { contains = ["Action Required"] },
+  { contains = ["需要确认"] },
+]
+
+[[rules]]
+id = "osc_title_working"
+state = "working"
+priority = 1050
+region = "osc_title"
+visible_working = true
+regex = ['(?:^| )[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏](?: |$)']
+
+[[rules]]
+id = "trust_or_approval_blocked"
+state = "blocked"
+priority = 900
+region = "bottom_non_empty_lines(20)"
+visible_blocker = true
+any = [
+  { regex = ['(?s)Do\s+you\s+trust\s+the\s+contents\s+of\s+this\s+directory\?'] },
+  { contains = ["Trust this folder?"] },
+  { contains = ["信任此目录"] },
+  { contains = ["信任此文件夹"] },
+  { contains = ["press enter to confirm or esc to cancel"] },
+  { contains = ["enter to submit answer"] },
+  { contains = ["enter to submit all"] },
+  { contains = ["allow command?"] },
+  { contains = ["waiting for user confirmation"], any = [{ contains = ["yes"] }, { contains = ["no"] }, { contains = ["allow"] }, { contains = ["reject"] }] },
+  { contains = ["allow once"], any = [{ contains = ["always allow"] }, { contains = ["reject"] }, { contains = ["deny"] }] },
+  { contains = ["等待用户确认"] },
+  { contains = ["是否允许"], any = [{ contains = ["允许"] }, { contains = ["拒绝"] }] },
+]
+
+[[rules]]
+id = "working_interrupt_or_spinner"
+state = "working"
+priority = 500
+region = "bottom_non_empty_lines(12)"
+visible_working = true
+any = [
+  { contains = ["esc to interrupt"] },
+  { contains = [" to interrupt)"] },
+  { contains = ["(esc to cancel"] },
+  { contains = ["esc to cancel"] },
+  { contains = ["按 esc 取消"] },
+  { contains = ["按 esc 中断"] },
+  { line_regex = ['^\s*[\u2800-\u28FF]\s+.*\p{Alphabetic}'] },
+]
